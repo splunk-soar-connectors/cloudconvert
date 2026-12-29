@@ -430,7 +430,7 @@ class CloudConvertConnector(BaseConnector):
             return action_result.get_status(), None
 
         for format_dict in response.get("data"):
-            if format_dict["input_format"] not in valid_input_output_format_dict.keys():
+            if format_dict["input_format"] not in valid_input_output_format_dict:
                 valid_input_output_format_dict.update({format_dict["input_format"]: []})
             if (
                 format_dict["output_format"]
