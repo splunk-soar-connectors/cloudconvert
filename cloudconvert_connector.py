@@ -105,16 +105,26 @@ class CloudConvertConnector(BaseConnector):
         if parameter is not None:
             try:
                 if not float(parameter).is_integer():
-                    return action_result.set_status(phantom.APP_ERROR, CLOUDCONVERT_VALIDATE_INTEGER_MSG.format(key=key)), None
+                    return action_result.set_status(
+                        phantom.APP_ERROR, CLOUDCONVERT_VALIDATE_INTEGER_MSG.format(key=key)
+                    ), None
                 parameter = int(parameter)
 
             except Exception:
-                return action_result.set_status(phantom.APP_ERROR, CLOUDCONVERT_VALIDATE_INTEGER_MSG.format(key=key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, CLOUDCONVERT_VALIDATE_INTEGER_MSG.format(key=key)
+                ), None
 
             if parameter < 0:
-                return action_result.set_status(phantom.APP_ERROR, CLOUDCONVERT_VALIDATE_NON_NEGATIVE_INTEGER_MSG.format(key=key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    CLOUDCONVERT_VALIDATE_NON_NEGATIVE_INTEGER_MSG.format(key=key),
+                ), None
             if not allow_zero and parameter == 0:
-                return action_result.set_status(phantom.APP_ERROR, CLOUDCONVERT_VALIDATE_NON_ZERO_POSITIVE_INTEGER_MSG.format(key=key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR,
+                    CLOUDCONVERT_VALIDATE_NON_ZERO_POSITIVE_INTEGER_MSG.format(key=key),
+                ), None
 
         return phantom.APP_SUCCESS, parameter
 
@@ -123,7 +133,10 @@ class CloudConvertConnector(BaseConnector):
             return RetVal(phantom.APP_SUCCESS, {})
 
         return RetVal(
-            action_result.set_status(phantom.APP_ERROR, f"Status code: {response.status_code}. Empty response and no information in the header"),
+            action_result.set_status(
+                phantom.APP_ERROR,
+                f"Status code: {response.status_code}. Empty response and no information in the header",
+            ),
             None,
         )
 
@@ -148,11 +161,15 @@ class CloudConvertConnector(BaseConnector):
         if resp_json.get("code") and resp_json.get("message"):
             error_code = resp_json.get("code", "No code found")
             error_message = resp_json.get("message", "No details found")
-            message = f"Error from server. Error Code: {error_code} Data from server: {error_message}"
+            message = (
+                f"Error from server. Error Code: {error_code} Data from server: {error_message}"
+            )
             return RetVal(action_result.set_status(phantom.APP_ERROR, message), resp_json)
 
         # You should process the error returned in the json
-        message = "Error from server. Status Code: {} Data from server: {}".format(r.status_code, r.text.replace("{", "{{").replace("}", "}}"))
+        message = "Error from server. Status Code: {} Data from server: {}".format(
+            r.status_code, r.text.replace("{", "{{").replace("}", "}}")
+        )
 
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
 
@@ -163,7 +180,11 @@ class CloudConvertConnector(BaseConnector):
                 resp_xml = xmltodict.parse(r.text)
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Unable to parse XML response. Error: {error_message}"))
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, f"Unable to parse XML response. Error: {error_message}"
+                )
+            )
 
         if 200 <= r.status_code < 400:
             return RetVal(phantom.APP_SUCCESS, resp_xml)
@@ -200,7 +221,17 @@ class CloudConvertConnector(BaseConnector):
 
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
 
-    def _make_rest_call(self, url, action_result, headers=None, files=None, data=None, method="get", empty_headers=False, **kwargs):
+    def _make_rest_call(
+        self,
+        url,
+        action_result,
+        headers=None,
+        files=None,
+        data=None,
+        method="get",
+        empty_headers=False,
+        **kwargs,
+    ):
         resp_json = None
         if headers:
             headers.update(self._headers)
@@ -211,7 +242,9 @@ class CloudConvertConnector(BaseConnector):
         try:
             request_func = getattr(requests, method)
         except AttributeError:
-            return action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Invalid method: {method}"
+            ), resp_json
 
         try:
             requests_response = request_func(
@@ -223,7 +256,8 @@ class CloudConvertConnector(BaseConnector):
             )
         except Exception as e:
             return action_result.set_status(
-                phantom.APP_ERROR, f"Error connecting to server. Details: {self._get_error_message_from_exception(e)}"
+                phantom.APP_ERROR,
+                f"Error connecting to server. Details: {self._get_error_message_from_exception(e)}",
             ), resp_json
 
         return self._process_response(requests_response, action_result)
@@ -232,7 +266,9 @@ class CloudConvertConnector(BaseConnector):
         # Add an action result object to self (BaseConnector) to represent the action for this param
         action_result = self.add_action_result(ActionResult(dict(param)))
         self.save_progress(CLOUDCONVERT_CONNECTION_MSG)
-        ret_val, _ = self._make_rest_call(url=TEST_CONNECTIVITY_URL, action_result=action_result, method="get")
+        ret_val, _ = self._make_rest_call(
+            url=TEST_CONNECTIVITY_URL, action_result=action_result, method="get"
+        )
 
         if phantom.is_fail(ret_val):
             self.save_progress(CLOUDCONVERT_CONNECTIVITY_FAIL_MSG)
@@ -245,12 +281,18 @@ class CloudConvertConnector(BaseConnector):
 
         # Check for file in vault
         try:
-            _, _, vault_meta = ph_rules.vault_info(container_id=self.get_container_id(), vault_id=vault_id)
+            _, _, vault_meta = ph_rules.vault_info(
+                container_id=self.get_container_id(), vault_id=vault_id
+            )
             if not vault_meta:
                 self.debug_print(f"Error while fetching meta information for vault ID: {vault_id}")
-                return action_result.set_status(phantom.APP_ERROR, CLOUDCONVERT_ERROR_FILE_NOT_IN_VAULT), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, CLOUDCONVERT_ERROR_FILE_NOT_IN_VAULT
+                ), None
         except Exception:
-            return action_result.set_status(phantom.APP_ERROR, CLOUDCONVERT_ERROR_FILE_NOT_IN_VAULT), None
+            return action_result.set_status(
+                phantom.APP_ERROR, CLOUDCONVERT_ERROR_FILE_NOT_IN_VAULT
+            ), None
 
         vault_meta = list(vault_meta)
         vault_meta_dict = {}
@@ -260,14 +302,18 @@ class CloudConvertConnector(BaseConnector):
                     vault_meta_dict.update(vault_data)
                     break
             if not vault_meta_dict:
-                return action_result.set_status(phantom.APP_ERROR, CLOUDCONVERT_ERROR_FILENAME_NOT_IN_VAULT), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, CLOUDCONVERT_ERROR_FILENAME_NOT_IN_VAULT
+                ), None
         else:
             vault_meta_dict = vault_meta[0]
 
         file_info["path"] = vault_meta_dict["path"]
         file_info["name"] = vault_meta_dict["name"]
 
-        return action_result.set_status(phantom.APP_SUCCESS, "File info fetched successfully"), file_info
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "File info fetched successfully"
+        ), file_info
 
     def _handle_convert_file(self, param):
         action_result = self.add_action_result(ActionResult(dict(param)))
@@ -307,7 +353,13 @@ class CloudConvertConnector(BaseConnector):
         if output_filename:
             cef_artifact.update({"fileName": output_filename})
         if vault_info["vault_id"]:
-            cef_artifact.update({"vaultId": vault_info["vault_id"], "cs6": vault_info["vault_id"], "cs6Label": "Vault ID"})
+            cef_artifact.update(
+                {
+                    "vaultId": vault_info["vault_id"],
+                    "cs6": vault_info["vault_id"],
+                    "cs6Label": "Vault ID",
+                }
+            )
             self._add_vault_hashes_to_dictionary(cef_artifact, vault_info["vault_id"], container_id)
         if not cef_artifact:
             pass
@@ -325,7 +377,13 @@ class CloudConvertConnector(BaseConnector):
         if phantom.is_fail(ret_val):
             message = f"Failed to save ingested artifacts, error msg: {message}"
             return action_result.set_status(phantom.APP_ERROR, message)
-        action_result.add_data({"vault_id": vault_info["vault_id"], "converted_file": output_filename, "file_size": cef_artifact["fileSize"]})
+        action_result.add_data(
+            {
+                "vault_id": vault_info["vault_id"],
+                "converted_file": output_filename,
+                "file_size": cef_artifact["fileSize"],
+            }
+        )
         return action_result.set_status(phantom.APP_SUCCESS, "File converted successfully")
 
     def _add_vault_hashes_to_dictionary(self, cef_artifact, vault_id, container_id):
@@ -374,10 +432,17 @@ class CloudConvertConnector(BaseConnector):
         for format_dict in response.get("data"):
             if format_dict["input_format"] not in valid_input_output_format_dict.keys():
                 valid_input_output_format_dict.update({format_dict["input_format"]: []})
-            if format_dict["output_format"] not in valid_input_output_format_dict[format_dict["input_format"]]:
-                valid_input_output_format_dict[format_dict["input_format"]].append(format_dict["output_format"])
+            if (
+                format_dict["output_format"]
+                not in valid_input_output_format_dict[format_dict["input_format"]]
+            ):
+                valid_input_output_format_dict[format_dict["input_format"]].append(
+                    format_dict["output_format"]
+                )
 
-        return action_result.set_status(phantom.APP_SUCCESS, "Successfully created a list of valid formats"), valid_input_output_format_dict
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Successfully created a list of valid formats"
+        ), valid_input_output_format_dict
 
     def _handle_get_valid_filetypes(self, param):
         self.save_progress(f"In action handler for: {self.get_action_identifier()}")
@@ -392,16 +457,23 @@ class CloudConvertConnector(BaseConnector):
 
         for input_format in valid_format_dict:
             if input_format == input_filetype:
-                resulting_dict = {"input_format": input_format, "output_format": valid_format_dict[input_format]}
+                resulting_dict = {
+                    "input_format": input_format,
+                    "output_format": valid_format_dict[input_format],
+                }
         action_result.add_data(resulting_dict)
-        return action_result.set_status(phantom.APP_SUCCESS, "Successfully fetched valid output formats")
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "Successfully fetched valid output formats"
+        )
 
     def _get_converted_file(self, param, action_result, link, filename):
         url = link
         output_filetype = param["filetype"]
         self._stream_file_data = True
 
-        ret_val, response = self._make_rest_call(url=url, action_result=action_result, method="get", empty_headers=True)
+        ret_val, response = self._make_rest_call(
+            url=url, action_result=action_result, method="get", empty_headers=True
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status(), None
 
@@ -413,7 +485,9 @@ class CloudConvertConnector(BaseConnector):
         else:
             local_dir = os.path.join(paths.PHANTOM_VAULT, "tmp", guid)
         try:
-            output_filename, compressed_file_path = _build_output_path(local_dir, filename, output_filetype)
+            output_filename, compressed_file_path = _build_output_path(
+                local_dir, filename, output_filetype
+            )
         except ValueError as e:
             return action_result.set_status(phantom.APP_ERROR, str(e)), None
 
@@ -424,7 +498,9 @@ class CloudConvertConnector(BaseConnector):
             os.makedirs(local_dir)
         except Exception as e:
             return action_result.set_status(
-                phantom.APP_ERROR, "Unable to create temporary vault folder.", self._get_error_message_from_exception(e)
+                phantom.APP_ERROR,
+                "Unable to create temporary vault folder.",
+                self._get_error_message_from_exception(e),
             ), None
 
         # Try to stream the response to a file
@@ -452,26 +528,36 @@ class CloudConvertConnector(BaseConnector):
                             f.write(response.content)
                 else:
                     return action_result.set_status(
-                        phantom.APP_ERROR, f"Unable to write file to disk. Error: {self._get_error_message_from_exception(e)}"
+                        phantom.APP_ERROR,
+                        f"Unable to write file to disk. Error: {self._get_error_message_from_exception(e)}",
                     ), None
 
             except Exception as e:
                 return action_result.set_status(
-                    phantom.APP_ERROR, f"Unable to write file to disk. Error: {self._get_error_message_from_exception(e)}"
+                    phantom.APP_ERROR,
+                    f"Unable to write file to disk. Error: {self._get_error_message_from_exception(e)}",
                 ), None
 
         try:
-            vault_results = ph_rules.vault_add(container=self.get_container_id(), file_location=compressed_file_path, file_name=output_filename)
+            vault_results = ph_rules.vault_add(
+                container=self.get_container_id(),
+                file_location=compressed_file_path,
+                file_name=output_filename,
+            )
             if vault_results[0]:
                 try:
                     _, _, vault_result_information = ph_rules.vault_info(
-                        vault_id=vault_results[2], container_id=self.get_container_id(), file_name=output_filename
+                        vault_id=vault_results[2],
+                        container_id=self.get_container_id(),
+                        file_name=output_filename,
                     )
                     if not vault_result_information:
                         vault_result_information = None
                         # If filename contains special characters, vault_info will return None when passing filename as argument,
                         # hence this call is executed
-                        _, _, vault_info = ph_rules.vault_info(vault_id=vault_results[2], container_id=self.get_container_id())
+                        _, _, vault_info = ph_rules.vault_info(
+                            vault_id=vault_results[2], container_id=self.get_container_id()
+                        )
                         if vault_info:
                             for vault_meta_info in vault_info:
                                 if vault_meta_info["name"] == output_filename:
@@ -479,14 +565,22 @@ class CloudConvertConnector(BaseConnector):
                                     break
                     vault_info = next(iter(vault_result_information))
                 except IndexError:
-                    return action_result.set_status(phantom.APP_ERROR, "Vault file could not be found with supplied Vault ID"), None
+                    return action_result.set_status(
+                        phantom.APP_ERROR, "Vault file could not be found with supplied Vault ID"
+                    ), None
                 except Exception as e:
-                    return action_result.set_status(phantom.APP_ERROR, f"Vault ID not valid: {self._get_error_message_from_exception(e)}"), None
+                    return action_result.set_status(
+                        phantom.APP_ERROR,
+                        f"Vault ID not valid: {self._get_error_message_from_exception(e)}",
+                    ), None
         except Exception as e:
             return action_result.set_status(
-                phantom.APP_ERROR, f"Unable to store file in Phantom Vault. Error: {self._get_error_message_from_exception(e)}"
+                phantom.APP_ERROR,
+                f"Unable to store file in Phantom Vault. Error: {self._get_error_message_from_exception(e)}",
             ), None
-        return action_result.set_status(phantom.APP_SUCCESS, "File converted successfully"), vault_info
+        return action_result.set_status(
+            phantom.APP_SUCCESS, "File converted successfully"
+        ), vault_info
 
     def _get_link(self, param, action_result, job_id):
         url = f"{GET_LINK_URL}{job_id}"
@@ -499,7 +593,9 @@ class CloudConvertConnector(BaseConnector):
         import_task, convert_task, export_task = None, None, None
 
         while counter < timeout_in_sec:
-            ret_val, response = self._make_rest_call(url=url, action_result=action_result, method="get")
+            ret_val, response = self._make_rest_call(
+                url=url, action_result=action_result, method="get"
+            )
             if phantom.is_fail(ret_val):
                 return action_result.get_status(), None
             counter += sleep_seconds
@@ -521,7 +617,8 @@ class CloudConvertConnector(BaseConnector):
                     phantom.APP_ERROR,
                     "Error while uploading a file. {}".format(
                         CLOUDCONVERT_ERROR_MSG_FORMAT.format(
-                            import_task.get("code", "No error code found"), import_task.get("message", "No error message found")
+                            import_task.get("code", "No error code found"),
+                            import_task.get("message", "No error message found"),
                         )
                     ),
                 ), None
@@ -531,7 +628,8 @@ class CloudConvertConnector(BaseConnector):
                         phantom.APP_ERROR,
                         "Error while converting a file. {}. Please run the 'get valid filetypes' action to get valid output file formats".format(
                             CLOUDCONVERT_ERROR_MSG_FORMAT.format(
-                                convert_task.get("code", "No error code found"), convert_task.get("message", "No error message found")
+                                convert_task.get("code", "No error code found"),
+                                convert_task.get("message", "No error message found"),
                             )
                         ),
                     ), None
@@ -539,7 +637,8 @@ class CloudConvertConnector(BaseConnector):
                     phantom.APP_ERROR,
                     "Error while converting a file. {}".format(
                         CLOUDCONVERT_ERROR_MSG_FORMAT.format(
-                            convert_task.get("code", "No error code found"), convert_task.get("message", "No error message found")
+                            convert_task.get("code", "No error code found"),
+                            convert_task.get("message", "No error message found"),
                         )
                     ),
                 ), None
@@ -548,7 +647,8 @@ class CloudConvertConnector(BaseConnector):
                     phantom.APP_ERROR,
                     "Error while downloading the converted file. {}".format(
                         CLOUDCONVERT_ERROR_MSG_FORMAT.format(
-                            export_task.get("code", "No error code found"), export_task.get("message", "No error message found")
+                            export_task.get("code", "No error code found"),
+                            export_task.get("message", "No error message found"),
                         )
                     ),
                 ), None
@@ -575,7 +675,9 @@ class CloudConvertConnector(BaseConnector):
         url = IMPORT_TASK_URL
         files = [("file", (filename, open(filepath, "rb")))]
 
-        ret_val, _ = self._make_rest_call(url=url, action_result=action_result, data=payload, files=files, method="post")
+        ret_val, _ = self._make_rest_call(
+            url=url, action_result=action_result, data=payload, files=files, method="post"
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status()
 
@@ -606,17 +708,25 @@ class CloudConvertConnector(BaseConnector):
             }
         )
 
-        ret_val, response = self._make_rest_call(url=url, action_result=action_result, headers=headers, data=payload, method="post")
+        ret_val, response = self._make_rest_call(
+            url=url, action_result=action_result, headers=headers, data=payload, method="post"
+        )
         if phantom.is_fail(ret_val):
             return action_result.get_status(), None, None
 
         get_task = response.get("data", {}).get("tasks", {})
         get_import_task = get_task[0]
-        get_import_task_parameters = get_import_task.get("result", {}).get("form", {}).get("parameters", {})
+        get_import_task_parameters = (
+            get_import_task.get("result", {}).get("form", {}).get("parameters", {})
+        )
         get_import_task_job_id = get_import_task.get("job_id")
         payload = get_import_task_parameters
 
-        return action_result.set_status(phantom.APP_SUCCESS, "Job initialized successfully"), payload, get_import_task_job_id
+        return (
+            action_result.set_status(phantom.APP_SUCCESS, "Job initialized successfully"),
+            payload,
+            get_import_task_job_id,
+        )
 
     def handle_action(self, param):
         ret_val = phantom.APP_SUCCESS
@@ -668,7 +778,9 @@ def main():
     argparser.add_argument("input_test_json", help="Input Test JSON file")
     argparser.add_argument("-u", "--username", help="username", required=False)
     argparser.add_argument("-p", "--password", help="password", required=False)
-    argparser.add_argument("-v", "--verify", action="store_true", help="verify", required=False, default=False)
+    argparser.add_argument(
+        "-v", "--verify", action="store_true", help="verify", required=False, default=False
+    )
 
     args = argparser.parse_args()
     session_id = None
@@ -701,7 +813,13 @@ def main():
             headers["Referer"] = login_url
 
             print("Logging into Platform to get the session id")
-            r2 = requests.post(login_url, verify=verify, data=data, headers=headers, timeout=DEFAULT_TIMEOUT_SECONDS)
+            r2 = requests.post(
+                login_url,
+                verify=verify,
+                data=data,
+                headers=headers,
+                timeout=DEFAULT_TIMEOUT_SECONDS,
+            )
             session_id = r2.cookies["sessionid"]
         except Exception as e:
             print("Unable to get session id from the platform. Error: " + str(e))
