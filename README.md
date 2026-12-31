@@ -1,7 +1,7 @@
 # Cloud Convert
 
 Publisher: Splunk <br>
-Connector Version: 1.0.4 <br>
+Connector Version: 1.0.5 <br>
 Product Vendor: CloudConvert <br>
 Product Name: CloudConvert <br>
 Minimum Product Version: 7.0.0
