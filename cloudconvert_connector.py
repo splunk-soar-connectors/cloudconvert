@@ -1,4 +1,4 @@
-# File: cloudconvert_connector.py
+# This source file is cloudconvert_connector.py.
 #
 # Copyright (c) 2022-2026 Splunk Inc.
 #
